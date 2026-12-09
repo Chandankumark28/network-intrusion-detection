@@ -1,0 +1,91 @@
+{
+  "rows": 2498824,
+  "features": 77,
+  "label_distribution": {
+    "BENIGN": 2073084,
+    "DoS Hulk": 172728,
+    "DDoS": 128016,
+    "PortScan": 90819,
+    "DoS GoldenEye": 10282,
+    "FTP-Patator": 5933,
+    "DoS slowloris": 5372,
+    "DoS Slowhttptest": 5228,
+    "SSH-Patator": 3219,
+    "Bot": 1953,
+    "Web Attack - Brute Force": 1470,
+    "Web Attack - XSS": 652,
+    "Infiltration": 36,
+    "Web Attack - Sql Injection": 21,
+    "Heartbleed": 11
+  },
+  "category_distribution": {
+    "Normal": 2073084,
+    "DoS": 193610,
+    "DDoS": 128016,
+    "PortScan": 90819,
+    "BruteForce": 9152,
+    "WebAttack": 2143,
+    "Botnet": 1953,
+    "Infiltration": 47
+  },
+  "attack_ratio": 0.1704,
+  "imbalance_ratio_majority_to_minority": 188462.2,
+  "most_skewed_features": {
+    "Total Length of Fwd Packets": 757.2999877929688,
+    "Subflow Fwd Bytes": 755.4000244140625,
+    "min_seg_size_forward": 445.79998779296875,
+    "act_data_pkt_fwd": 267.3999938964844,
+    "Total Backward Packets": 229.89999389648438,
+    "Subflow Bwd Packets": 229.89999389648438,
+    "Subflow Fwd Packets": 229.60000610351562,
+    "Total Fwd Packets": 229.60000610351562,
+    "Subflow Bwd Bytes": 229.60000610351562,
+    "Total Length of Bwd Packets": 229.60000610351562
+  },
+  "zero_variance_features": [
+    "Bwd PSH Flags",
+    "Bwd URG Flags",
+    "Fwd Avg Bytes/Bulk",
+    "Fwd Avg Packets/Bulk",
+    "Fwd Avg Bulk Rate",
+    "Bwd Avg Bytes/Bulk",
+    "Bwd Avg Packets/Bulk",
+    "Bwd Avg Bulk Rate"
+  ],
+  "top_discriminative_features_rank_biserial": {
+    "Fwd IAT Std": 0.4925,
+    "Bwd Packet Length Std": 0.4813,
+    "Min Packet Length": -0.4563,
+    "Fwd Packet Length Min": -0.452,
+    "Bwd Packet Length Min": -0.4222,
+    "Flow IAT Std": 0.4184,
+    "Fwd IAT Max": 0.4045,
+    "Fwd IAT Mean": 0.3928,
+    "Flow IAT Max": 0.3794,
+    "Idle Max": 0.375,
+    "Idle Mean": 0.3737,
+    "Flow IAT Mean": 0.3709,
+    "Idle Min": 0.37,
+    "Flow Packets/s": -0.3648,
+    "Fwd Packets/s": -0.3646
+  },
+  "features_significant_kruskal_p<0.001": 65,
+  "port_range_vs_category_chi2": {
+    "chi2": 601076.2,
+    "p": 0.0,
+    "dof": 14,
+    "cramers_v": 0.347
+  },
+  "pca_explained_variance_ratio": [
+    0.4196,
+    0.1316,
+    0.0946,
+    0.0483,
+    0.0432,
+    0.0331,
+    0.0291,
+    0.0289,
+    0.0283,
+    0.0228
+  ]
+}

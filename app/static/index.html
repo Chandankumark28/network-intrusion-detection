@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetGuard · Network Intrusion Detection</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🛡️</span>
+    <div>
+      <strong>NetGuard</strong>
+      <small>Network Intrusion Detection &amp; Threat Prediction</small>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" data-tab="check" role="tab">🔍 Check traffic</button>
+    <button class="tab" data-tab="upload" role="tab">📂 Upload CSV</button>
+    <button class="tab" data-tab="dashboard" role="tab">📊 Dashboard</button>
+    <button class="tab" data-tab="models" role="tab">🧠 Models</button>
+    <button class="tab" data-tab="how" role="tab">💡 How it works</button>
+  </nav>
+  <div id="status" class="status" title="Service status"><span class="dot"></span><span id="status-text">Connecting…</span></div>
+</header>
+
+<main>
+  <!-- ============================================================ CHECK TRAFFIC -->
+  <section id="tab-check" class="panel">
+    <div class="hero">
+      <h1>Is this network connection safe?</h1>
+      <p>Pick a real connection recorded in the CICIDS2017 dataset. The AI checks it in milliseconds and tells you if it's an attack, what kind, and what to do.
+        These flows were <b>never shown to the models during training</b>, so this is a fair test.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><span class="step">1</span> Choose a connection to analyse</h2>
+        <div class="model-switch" role="radiogroup" aria-label="Model">
+          <span class="muted">Model:</span>
+          <label><input type="radio" name="model" value="random_forest" checked> <span>🌲 Random Forest</span></label>
+          <label><input type="radio" name="model" value="tf_dnn"> <span>🧠 Neural Network</span></label>
+        </div>
+      </div>
+      <div id="examples" class="examples"></div>
+    </div>
+
+    <div id="result-empty" class="card empty">
+      <div class="big-emoji">👆</div>
+      <p>Click any button above. The result appears here.</p>
+    </div>
+
+    <div id="result" class="result" hidden>
+      <div class="card verdict" id="verdict-card">
+        <div class="verdict-main">
+          <div class="verdict-icon" id="v-icon">✅</div>
+          <div>
+            <div class="verdict-label" id="v-label">Safe traffic</div>
+            <div class="verdict-cat" id="v-cat">Normal</div>
+            <p class="verdict-desc" id="v-desc"></p>
+          </div>
+        </div>
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 200 120" class="gauge" aria-hidden="true">
+            <defs>
+              <linearGradient id="gg" x1="0" x2="1">
+                <stop offset="0" stop-color="#22c55e"/><stop offset=".45" stop-color="#eab308"/>
+                <stop offset=".75" stop-color="#f97316"/><stop offset="1" stop-color="#ef4444"/>
+              </linearGradient>
+            </defs>
+            <path d="M20 100 A80 80 0 0 1 180 100" class="gauge-bg"/>
+            <path d="M20 100 A80 80 0 0 1 180 100" class="gauge-fg" id="g-arc" pathLength="100" stroke-dasharray="0 100"/>
+            <line x1="100" y1="100" x2="100" y2="34" class="needle" id="g-needle"/>
+            <circle cx="100" cy="100" r="6" class="needle-hub"/>
+          </svg>
+          <div class="gauge-num"><span id="g-score">0</span><small>/100</small></div>
+          <div class="gauge-label">Threat risk · <b id="g-sev">Low</b></div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card mini">
+          <h3>🎯 How sure is the AI?</h3>
+          <div class="meter"><div id="conf-bar"></div></div>
+          <p><b id="conf-num">0%</b> confident <span class="muted" id="conf-model"></span></p>
+        </div>
+        <div class="card mini">
+          <h3>🛠️ What should I do?</h3>
+          <p id="action"></p>
+        </div>
+        <div class="card mini" id="truth-card">
+          <h3>🧪 Was the AI right?</h3>
+          <p id="truth"></p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Probability for each category</h3>
+          <div id="probs" class="probs"></div>
+        </div>
+        <div class="card">
+          <h3>Extra signals</h3>
+          <ul class="facts" id="facts"></ul>
+          <details>
+            <summary>Show the raw flow features sent to the model</summary>
+            <div id="features" class="features"></div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ UPLOAD -->
+  <section id="tab-upload" class="panel" hidden>
+    <div class="hero">
+      <h1>Analyse a whole file of traffic</h1>
+      <p>Upload a CSV in the CICIDS2017 / CICFlowMeter format (one connection per row). Every row is checked and saved to the PostgreSQL database.
+        No file? <a href="/samples/template.csv" download>Download a ready-made sample file</a> with 40 real connections.</p>
+    </div>
+    <div class="card">
+      <label id="drop" class="drop" for="file">
+        <input id="file" type="file" accept=".csv,text/csv" hidden>
+        <div class="big-emoji">📄</div>
+        <p><b>Drag &amp; drop a CSV here</b> or click to choose a file</p>
+        <p class="muted" id="file-name">Max 5,000 rows · an optional <code>Label</code> column lets you check accuracy</p>
+      </label>
+      <div class="row gap">
+        <label class="muted">Model
+          <select id="upload-model">
+            <option value="random_forest">🌲 Random Forest</option>
+            <option value="tf_dnn">🧠 Neural Network</option>
+          </select>
+        </label>
+        <button id="upload-btn" class="btn primary" disabled>Analyse file</button>
+        <a class="btn ghost" href="/samples/template.csv" download>⬇ Sample CSV</a>
+      </div>
+      <p id="upload-error" class="error" hidden></p>
+    </div>
+
+    <div id="upload-result" hidden>
+      <div class="kpis">
+        <div class="kpi"><span>Rows analysed</span><b id="u-count">0</b></div>
+        <div class="kpi danger"><span>Attacks found</span><b id="u-mal">0</b></div>
+        <div class="kpi ok"><span>Normal</span><b id="u-norm">0</b></div>
+        <div class="kpi"><span>Accuracy vs labels</span><b id="u-acc">–</b></div>
+        <div class="kpi"><span>Time taken</span><b id="u-time">0</b></div>
+      </div>
+      <div class="grid-2 wide-left">
+        <div class="card">
+          <div class="card-head">
+            <h3>Results row by row</h3>
+            <label class="muted"><input type="checkbox" id="only-attacks"> only attacks</label>
+          </div>
+          <div class="table-wrap"><table class="table" id="u-table"><thead><tr>
+            <th>#</th><th>Verdict</th><th>Category</th><th>Risk</th><th>Confidence</th><th>True label</th><th>Right?</th>
+          </tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card">
+          <h3>What was in the file</h3>
+          <div class="chart-box"><canvas id="u-chart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ DASHBOARD -->
+  <section id="tab-dashboard" class="panel" hidden>
+    <div class="hero row between">
+      <div>
+        <h1>Security dashboard</h1>
+        <p>Everything the system has checked, read live from PostgreSQL.</p>
+      </div>
+      <div class="row gap">
+        <select id="window">
+          <option value="1">Last hour</option>
+          <option value="24" selected>Last 24 hours</option>
+          <option value="168">Last 7 days</option>
+          <option value="720">Last 30 days</option>
+        </select>
+        <button class="btn" id="simulate">⚡ Simulate 25 flows</button>
+        <button class="btn ghost" id="refresh">↻ Refresh</button>
+        <button class="btn danger-ghost" id="clear">🗑 Clear history</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><span>Connections checked</span><b id="k-total">0</b></div>
+      <div class="kpi danger"><span>Attacks detected</span><b id="k-mal">0</b></div>
+      <div class="kpi ok"><span>Normal traffic</span><b id="k-norm">0</b></div>
+      <div class="kpi warn"><span>Critical alerts</span><b id="k-crit">0</b></div>
+      <div class="kpi"><span>Average risk</span><b id="k-risk">0</b></div>
+      <div class="kpi"><span>Unusual (anomalies)</span><b id="k-anom">0</b></div>
+    </div>
+
+    <div id="dash-empty" class="card empty" hidden>
+      <div class="big-emoji">📭</div>
+      <p>No data yet. Click <b>⚡ Simulate 25 flows</b>, check a connection, or upload a CSV.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card"><h3>Traffic over time</h3><div class="chart-box"><canvas id="c-timeline"></canvas></div></div>
+      <div class="card"><h3>Attack types</h3><div class="chart-box"><canvas id="c-cats"></canvas></div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><h3>Severity</h3><div class="chart-box"><canvas id="c-sev"></canvas></div></div>
+      <div class="card">
+        <h3>Most attacked ports</h3>
+        <table class="table" id="ports"><thead><tr><th>Port</th><th>Service</th><th>Attacks</th><th>Types</th></tr></thead><tbody></tbody></table>
+        <h3 class="mt">Live accuracy (attack vs normal, rows with a known label)</h3>
+        <div id="live-acc" class="muted">–</div>
+        <p class="muted small-note">"Simulate" picks every attack type equally often, including the rarest and hardest ones (Infiltration, Botnet), so this live number is usually lower than the full test-set accuracy shown on the Models tab.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Latest alerts</h3>
+      <div id="alerts" class="alerts"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ MODELS -->
+  <section id="tab-models" class="panel" hidden>
+    <div class="hero">
+      <h1>The two AI models</h1>
+      <p>Both were trained on the CICIDS2017 dataset (about 2.8 million real network flows, deduplicated) and tested on <b id="m-test-size">a held-out test set</b> they had never seen.</p>
+    </div>
+    <div class="grid-2" id="model-cards"></div>
+    <div class="card">
+      <h3>How well each model finds each type of attack <span class="muted">(F1 score on the test set: 100% = perfect)</span></h3>
+      <div class="table-wrap"><table class="table" id="per-class"><thead></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Charts from the analysis (EDA &amp; evaluation)</h3>
+      <div class="gallery" id="gallery"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ HOW IT WORKS -->
+  <section id="tab-how" class="panel" hidden>
+    <div class="hero">
+      <h1>How it works, in plain English</h1>
+      <p>Every time two computers talk, the conversation (a "flow") can be described with numbers: how long it lasted, how many packets went each way, how big they were, which port was used… An attack leaves a different pattern of numbers than normal use.</p>
+    </div>
+    <div class="steps">
+      <div class="stepcard"><div class="num">1</div><h3>Explore the data</h3><p>Pandas, NumPy &amp; Seaborn were used to clean 2.8M CICIDS2017 flows, remove duplicates and study which features separate attacks from normal traffic.</p></div>
+      <div class="stepcard"><div class="num">2</div><h3>Engineer features</h3><p>New features (ratios, port groups, log scaling) were created and redundant ones removed: 48 raw numbers become 56 model inputs.</p></div>
+      <div class="stepcard"><div class="num">3</div><h3>Train the models</h3><p>A <b>Random Forest</b> (Scikit-learn) and a <b>Neural Network</b> (TensorFlow) learned to recognise 8 kinds of traffic.</p></div>
+      <div class="stepcard"><div class="num">4</div><h3>Serve with FastAPI</h3><p>The models are loaded once and answer through REST endpoints like <code>POST /predict</code>, in a few milliseconds.</p></div>
+      <div class="stepcard"><div class="num">5</div><h3>Store in PostgreSQL</h3><p>Every prediction is saved. The dashboard is built with SQL queries on that table.</p></div>
+      <div class="stepcard"><div class="num">6</div><h3>Ship with Docker</h3><p><code>docker compose up</code> starts the database and the app together on any machine.</p></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h3>The 8 traffic categories</h3>
+        <ul class="glossary" id="glossary"></ul>
+      </div>
+      <div class="card">
+        <h3>Words you'll see</h3>
+        <ul class="glossary">
+          <li><b>Confidence</b>: how sure the model is about its answer (the probability of the chosen category).</li>
+          <li><b>Threat risk score</b>: 0–100 estimate of how dangerous the connection is. Low &lt;25, Medium &lt;50, High &lt;75, Critical ≥75.</li>
+          <li><b>Anomaly</b>: the connection is far from every pattern seen in training (found with K-Means clustering), worth a human look.</li>
+          <li><b>Accuracy</b>: % of all test flows classified correctly.</li>
+          <li><b>Detection rate (recall)</b>: % of real attacks that were caught.</li>
+          <li><b>Precision</b>: % of alerts that were real attacks (the rest are false alarms).</li>
+          <li><b>F1 score</b>: one number balancing precision and recall.</li>
+        </ul>
+        <h3 class="mt">For developers</h3>
+        <p>Interactive API docs: <a href="/docs" target="_blank">/docs</a>. Main endpoints: <code>POST /predict</code>, <code>POST /predict/batch</code>, <code>POST /predict/upload</code>, <code>GET /stats</code>, <code>GET /detections</code>, <code>GET /model-info</code>, <code>GET /health</code>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="lightbox" class="lightbox" hidden><img alt=""><p></p></div>
+<div id="toast" class="toast" hidden></div>
+<footer>Defensive security project · trained offline on the public CICIDS2017 dataset · FastAPI · PostgreSQL · Scikit-learn · TensorFlow · Docker</footer>
+</body>
+</html>

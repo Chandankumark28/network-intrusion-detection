@@ -1,0 +1,18 @@
+# Only app/, data_science/, models/ and reports/figures/ are copied into the image.
+.git
+.env
+.vscode
+**/__pycache__
+**/*.pyc
+.pytest_cache
+logs
+data
+docs
+notebooks
+tests
+scripts
+deep_learning
+database
+reports/*.csv
+reports/*.json
+reports/*.md
